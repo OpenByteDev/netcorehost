@@ -19,7 +19,8 @@ use crate::{
 };
 
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
+    cmp,
     ffi::c_void,
     fmt::{self, Debug},
     marker::PhantomData,
@@ -31,8 +32,6 @@ use std::{
 use std::ptr;
 
 use destruct_drop::DestructDrop;
-use enum_map::EnumMap;
-use once_cell::unsync::OnceCell;
 
 /// A marker struct indicating that the context was initialized with a runtime config.
 /// This means that it is not possible to run the application associated with the context.
@@ -83,7 +82,7 @@ pub struct HostfxrContext<I> {
     handle: HostfxrHandle,
     hostfxr: SharedHostfxrLibrary,
     is_primary: bool,
-    runtime_delegates: EnumMap<hostfxr_delegate_type, OnceCell<RawFnPtr>>,
+    runtime_delegates: RefCell<Vec<Option<RawFnPtr>>>,
     context_type: PhantomData<I>,
     not_sync: PhantomData<Cell<HostfxrLibrary>>,
 }
@@ -117,7 +116,7 @@ impl<I> HostfxrContext<I> {
             handle,
             hostfxr: hostfxr.lib,
             is_primary,
-            runtime_delegates: EnumMap::default(),
+            runtime_delegates: RefCell::new(Vec::new()),
             context_type: PhantomData,
             not_sync: PhantomData,
         }
@@ -172,9 +171,18 @@ impl<I> HostfxrContext<I> {
         &self,
         r#type: hostfxr_delegate_type,
     ) -> Result<RawFnPtr, HostingError> {
-        self.runtime_delegates[r#type]
-            .get_or_try_init(|| self.get_runtime_delegate_uncached(r#type))
-            .copied()
+        let index = r#type.0 as usize;
+        let mut vec = self.runtime_delegates.borrow_mut();
+        if index >= vec.len() {
+            if index > 1000 {
+                // The real values are all small enum values, but lets make sure before allocating a giant vector
+                return Err(HostingError::InvalidArgFailure);
+            }
+
+            vec.resize(cmp::max(index + 1, 10), None);
+        }
+
+        get_or_try_insert_with(&mut vec[index], || self.get_runtime_delegate_uncached(r#type)).copied()
     }
     fn get_runtime_delegate_uncached(
         &self,
@@ -327,4 +335,14 @@ impl<I> Drop for HostfxrContext<I> {
     fn drop(&mut self) {
         let _ = unsafe { self.close_raw() };
     }
+}
+
+fn get_or_try_insert_with<T, E>(
+    option: &mut Option<T>,
+    f: impl FnOnce() -> Result<T, E>,
+) -> Result<&mut T, E> {
+    Ok(match option {
+        Some(value) => value,
+        None => option.insert(f()?),
+    })
 }
