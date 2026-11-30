@@ -3,7 +3,6 @@ use crate::{
     error::{HostingError, HostingResult},
     pdcstring::PdCString,
 };
-use derive_more::From;
 use const_format::concatcp;
 use std::{
     env::consts::{DLL_PREFIX, DLL_SUFFIX, EXE_SUFFIX},
@@ -18,7 +17,7 @@ pub(crate) const UNSUPPORTED_HOST_VERSION_ERROR_CODE: i32 =
     HostingError::HostApiUnsupportedVersion.value() as i32;
 
 /// A struct representing a loaded hostfxr library.
-#[derive(Clone, From)]
+#[derive(Clone)]
 pub struct Hostfxr {
     /// The underlying hostfxr library.
     pub lib: SharedHostfxrLibrary,
