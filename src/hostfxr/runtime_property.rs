@@ -64,11 +64,11 @@ impl<I> HostfxrContext<I> {
     /// Get all runtime properties for this host context.
     pub fn runtime_properties(&self) -> Result<HashMap<&'_ PdCStr, &'_ PdCStr>, HostingError> {
         // get count
-        let mut count = MaybeUninit::uninit();
+        let mut count = 0;
         let mut result = unsafe {
             self.library().hostfxr_get_runtime_properties(
                 self.handle().as_raw(),
-                count.as_mut_ptr(),
+                &raw mut count,
                 ptr::null_mut(),
                 ptr::null_mut(),
             )
@@ -82,7 +82,6 @@ impl<I> HostfxrContext<I> {
         }
 
         // get values / fill buffer
-        let mut count = unsafe { count.assume_init() };
         let mut keys = Vec::with_capacity(count);
         let mut values = Vec::with_capacity(count);
         result = unsafe {
