@@ -1,3 +1,4 @@
+use netcorehost::pdcstring::{PdCStr, PdUChar};
 use std::{fs, process::Command};
 
 #[test]
@@ -31,4 +32,10 @@ fn correct_reexports() {
         .wait()
         .unwrap();
     assert!(exit_status.success());
+}
+
+#[test]
+fn from_slice_with_nul_rejects_interior_nul() {
+    let slice = [b'a' as PdUChar, 0, b'b' as PdUChar, 0];
+    assert!(PdCStr::from_slice_with_nul(&slice).is_err());
 }

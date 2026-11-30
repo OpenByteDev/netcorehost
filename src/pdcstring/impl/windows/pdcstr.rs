@@ -32,7 +32,7 @@ impl PdCStrInner for U16CStr {
     }
 
     fn from_slice_with_nul(slice: &[PdChar]) -> Result<&Self, MissingNulTerminator> {
-        U16CStr::from_slice_truncate(slice).map_err(MissingNulTerminator)
+        U16CStr::from_slice(slice).map_err(MissingNulTerminator)
     }
 
     fn as_slice(&self) -> &[PdChar] {

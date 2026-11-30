@@ -1,7 +1,7 @@
 pub(crate) type PdCStringInnerImpl = widestring::U16CString;
 pub(crate) type PdCStrInnerImpl = widestring::U16CStr;
 pub(crate) type ToStringErrorInnerImpl = widestring::error::Utf16Error;
-pub(crate) type MissingNulTerminatorInnerImpl = widestring::error::MissingNulTerminator;
+pub(crate) type MissingNulTerminatorInnerImpl = widestring::error::NulError<u16>;
 
 mod pdcstr;
 pub use pdcstr::*;

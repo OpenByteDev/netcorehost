@@ -6,4 +6,4 @@ impl ToStringErrorInner for widestring::error::Utf16Error {
     }
 }
 
-impl MissingNulTerminatorInner for widestring::error::MissingNulTerminator {}
+impl MissingNulTerminatorInner for widestring::error::NulError<u16> {}
