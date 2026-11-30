@@ -10,8 +10,8 @@
 /// See <https://github.com/OpenByteDev/netcorehost/issues/38> for more details.
 pub mod altstack {
     use libc::{
-        MAP_ANON, MAP_FAILED, MAP_PRIVATE, PROT_READ, PROT_WRITE, SS_DISABLE, SIGSTKSZ, c_void, mmap, munmap,
-        sigaltstack, stack_t,
+        MAP_ANON, MAP_FAILED, MAP_PRIVATE, PROT_READ, PROT_WRITE, SIGSTKSZ, SS_DISABLE, c_void,
+        mmap, munmap, sigaltstack, stack_t,
     };
     use std::{
         io,
@@ -54,7 +54,9 @@ pub mod altstack {
 
     impl Default for State {
         fn default() -> Self {
-            Self::Enabled { size: default_size() }
+            Self::Enabled {
+                size: default_size(),
+            }
         }
     }
 

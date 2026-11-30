@@ -182,7 +182,10 @@ impl<I> HostfxrContext<I> {
             vec.resize(cmp::max(index + 1, 10), None);
         }
 
-        get_or_try_insert_with(&mut vec[index], || self.get_runtime_delegate_uncached(r#type)).copied()
+        get_or_try_insert_with(&mut vec[index], || {
+            self.get_runtime_delegate_uncached(r#type)
+        })
+        .copied()
     }
     fn get_runtime_delegate_uncached(
         &self,

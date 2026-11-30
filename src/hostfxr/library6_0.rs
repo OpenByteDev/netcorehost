@@ -144,7 +144,6 @@ extern "C" fn get_dotnet_environment_info_callback(
         .to_string_lossy()
         .into();
 
-
     // hostfxr passes `nullptr` for `sdks` / `frameworks` if there are none, see
 
     // hostfxr passes `nullptr` for `sdks` / `frameworks` if there are none

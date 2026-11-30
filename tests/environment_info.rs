@@ -1,7 +1,8 @@
 #![cfg(feature = "net6_0")]
 
 use netcorehost::{
-    hostfxr::{EnvironmentInfo, FrameworkInfo, SdkInfo, Version}, nethost,
+    hostfxr::{EnvironmentInfo, FrameworkInfo, SdkInfo, Version},
+    nethost,
 };
 use std::{
     collections::HashMap,
