@@ -21,7 +21,7 @@ jobs:
       matrix:
         toolchain: ["beta"]
         target: ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "i686-pc-windows-msvc", "aarch64-apple-darwin"]
-        dotnet: ["8.0", "9.0", "10.0"]
+        dotnet: ["10.0", "11.0"]
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu
