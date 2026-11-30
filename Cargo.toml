@@ -21,7 +21,7 @@ destruct-drop = { version = "0.2", default-features = false }
 enum-map = { version = "3.1", default-features = false }
 once_cell = { version = "1.21", default-features = false }
 fn-ptr = { version = "0.9", default-features = false }
-nethost-sys = { version = "0.8", optional = true, default-features = false }
+nethost-sys = { version = "0.9", optional = true, default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 widestring = { version = "1.2", features = ["std"], default-features = false }
@@ -42,9 +42,10 @@ path-absolutize = "4.0"
 libc = { version = "0.2", default-features = false }
 
 [features]
-default = ["nethost-download", "lts", "utils"]
+default = ["nethost-download", "nethost-link-cxx", "lts", "utils"]
 nethost-download = ["nethost", "nethost-sys/download-nuget"]
 nethost = ["nethost-sys"]
+nethost-link-cxx = ["nethost-sys?/link-cxx"]
 nightly = []
 utils = ["libc"]
 doc-cfg = []

@@ -133,6 +133,7 @@ Examples for passing non-primitive parameters can be found in [examples/passing-
 ## Features
 - `nethost` - Links against nethost to locate hostfxr.
 - `nethost-download` - Downloads the latest nethost from [NuGet](https://www.nuget.org/packages/Microsoft.NETCore.DotNetHost/).
+- `nethost-link-cxx` - Links the C++ standard library (needed for nethost <= 10 on Unix).
 - `netX_Y` - Enables the APIs available since .NET X.Y (e.g. `net8_0`).
 - `lts` - Alias for the latest LTS version.
 - `latest` - Alias for the latest version.
