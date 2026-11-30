@@ -1,8 +1,10 @@
-use netcorehost::{nethost, pdcstr, pdcstring::PdCString};
+use netcorehost::{hostfxr::GlobalJsonState, nethost, pdcstr, pdcstring::PdCString};
 use std::{
+    fs,
     path::{Path, PathBuf},
     process::Command,
 };
+use tempfile::TempDir;
 
 mod common;
 
@@ -33,6 +35,42 @@ fn resolve_sdk() {
 
 #[test]
 #[cfg(feature = "netcore3_0")]
+fn resolve_sdk_with_global_json_without_version() {
+    use netcorehost::hostfxr::GlobalJsonInfo;
+
+    let hostfxr = nethost::load_hostfxr().unwrap();
+
+    let actual_sdks = get_sdks();
+    let sdks_dir = actual_sdks
+        .first()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap();
+
+    let working_dir = TempDir::with_prefix("netcorehost-").unwrap();
+    let global_json_path = working_dir.path().join("global.json");
+    fs::write(&global_json_path, r#"{ "msbuild-sdks": {} }"#).unwrap();
+
+    let sdk = hostfxr.resolve_sdk(
+        &PdCString::from_os_str(sdks_dir).unwrap(),
+        &PdCString::from_os_str(working_dir.path()).unwrap(),
+        true,
+    );
+
+    let state = sdk.unwrap().global_json;
+    assert_eq!(
+        state,
+        GlobalJsonState::Found(GlobalJsonInfo {
+            path: global_json_path,
+            requested_version: None
+        })
+    );
+}
+
+#[test]
+#[cfg(feature = "netcore3_0")]
 fn list_sdks() {
     let hostfxr = nethost::load_hostfxr().unwrap();
 
@@ -50,6 +88,18 @@ fn list_sdks() {
     sdks.sort();
     actual_sdks.sort();
     assert_eq!(actual_sdks, sdks);
+}
+
+#[test]
+#[cfg(feature = "netcore3_0")]
+fn list_sdks_without_sdks() {
+    let hostfxr = nethost::load_hostfxr().unwrap();
+
+    let dotnet_dir = TempDir::with_prefix("netcorehost-").unwrap();
+    let sdks = hostfxr
+        .get_available_sdks_with_dotnet_path(&PdCString::from_os_str(&dotnet_dir.path()).unwrap());
+
+    assert_eq!(sdks.unwrap(), Vec::<PathBuf>::new());
 }
 
 #[test]

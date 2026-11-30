@@ -120,6 +120,15 @@ impl Hostfxr {
     }
 }
 
+/// Like [`slice::from_raw_parts`], but returns an empty slice if `ptr` is null.
+unsafe fn slice_from_nullable_parts<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+    if ptr.is_null() {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(ptr, len) }
+    }
+}
+
 extern "C" fn get_dotnet_environment_info_callback(
     info: *const hostfxr_dotnet_environment_info,
     result_context: *mut c_void,
@@ -135,7 +144,12 @@ extern "C" fn get_dotnet_environment_info_callback(
         .to_string_lossy()
         .into();
 
-    let raw_sdks = unsafe { slice::from_raw_parts(raw_info.sdks, raw_info.sdk_count) };
+
+    // hostfxr passes `nullptr` for `sdks` / `frameworks` if there are none, see
+
+    // hostfxr passes `nullptr` for `sdks` / `frameworks` if there are none
+    // https://github.com/dotnet/runtime/blob/7467eaa57d2056b69029fe0d4e7afb22b173c883/src/native/corehost/fxr/hostfxr.cpp#L469-L471
+    let raw_sdks = unsafe { slice_from_nullable_parts(raw_info.sdks, raw_info.sdk_count) };
     let sdks = raw_sdks
         .iter()
         .map(|raw_sdk| {
@@ -150,7 +164,7 @@ extern "C" fn get_dotnet_environment_info_callback(
         .collect::<Vec<_>>();
 
     let raw_frameworks =
-        unsafe { slice::from_raw_parts(raw_info.frameworks, raw_info.framework_count) };
+        unsafe { slice_from_nullable_parts(raw_info.frameworks, raw_info.framework_count) };
     let frameworks = raw_frameworks
         .iter()
         .map(|raw_framework| {
@@ -177,4 +191,30 @@ extern "C" fn get_dotnet_environment_info_callback(
     };
 
     unsafe { result.write(info) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // hostfxr passes `nullptr` for `sdks` / `frameworks` if there are none (e.g. a runtime-only install)
+    // https://github.com/dotnet/runtime/blob/7467eaa57d2056b69029fe0d4e7afb22b173c883/src/native/corehost/fxr/hostfxr.cpp#L469-L471
+    #[test]
+    fn callback_handles_no_sdks_and_frameworks() {
+        let raw_info = hostfxr_dotnet_environment_info {
+            size: std::mem::size_of::<hostfxr_dotnet_environment_info>(),
+            hostfxr_version: crate::pdcstr!("10.0.0").as_ptr(),
+            hostfxr_commit_hash: crate::pdcstr!("abc").as_ptr(),
+            sdk_count: 0,
+            sdks: ptr::null(),
+            framework_count: 0,
+            frameworks: ptr::null(),
+        };
+        let mut info = MaybeUninit::<EnvironmentInfo>::uninit();
+        get_dotnet_environment_info_callback(&raw const raw_info, info.as_mut_ptr().cast());
+        let info = unsafe { info.assume_init() };
+
+        assert_eq!(info.sdks, Vec::new());
+        assert_eq!(info.frameworks, Vec::new());
+    }
 }
