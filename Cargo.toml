@@ -19,6 +19,7 @@ hostfxr-sys = { version = "0.16", features = ["undocumented", "wrapper", "option
 coreclr-hosting-shared = { version = "0.1", default-features = false }
 destruct-drop = { version = "0.2", default-features = false }
 fn-ptr = { version = "0.9", default-features = false }
+const_format = { version = "0.2", default-features = false }
 nethost-sys = { version = "0.9", optional = true, default-features = false }
 
 [target.'cfg(windows)'.dependencies]

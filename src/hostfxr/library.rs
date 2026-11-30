@@ -4,9 +4,9 @@ use crate::{
     pdcstring::PdCString,
 };
 use derive_more::From;
+use const_format::concatcp;
 use std::{
-    env::consts::EXE_SUFFIX,
-    ffi::OsString,
+    env::consts::{DLL_PREFIX, DLL_SUFFIX, EXE_SUFFIX},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -25,23 +25,27 @@ pub struct Hostfxr {
     pub(crate) dotnet_exe: PdCString,
 }
 
-fn find_dotnet_bin(hostfxr_path: impl AsRef<Path>) -> PathBuf {
-    let mut p = hostfxr_path.as_ref().to_path_buf();
-    loop {
-        if let Some(dir) = p.file_name() {
-            if dir == "dotnet" || dir == ".dotnet" {
-                break;
-            }
-            p.pop();
-        } else {
-            p.clear();
-            break;
-        }
+const CORECLR_FILE_NAME: &str = concatcp!(DLL_PREFIX, "coreclr", DLL_SUFFIX);
+const DOTNET_EXE_FILE_NAME: &str = concatcp!("dotnet", EXE_SUFFIX);
+
+/// Port of hostfxr's `get_dotnet_root_from_fxr_path`:
+/// <https://github.com/dotnet/runtime/blob/7467eaa57d2056b69029fe0d4e7afb22b173c883/src/native/corehost/hostmisc/utils.cpp#L380-L390>
+fn find_dotnet_root_from_fxr_path(fxr_path: impl AsRef<Path>) -> PathBuf {
+    let fxr_dir = fxr_path.as_ref().parent().unwrap_or(Path::new(""));
+    // If coreclr exists next to hostfxr, assume everything is local (e.g. self-contained)
+    if fxr_dir.join(CORECLR_FILE_NAME).exists() {
+        return fxr_dir.to_path_buf();
     }
-    p.push("dotnet");
-    let mut p = OsString::from(p);
-    p.extend(Path::new(EXE_SUFFIX));
-    PathBuf::from(p)
+    // Path to hostfxr is: <dotnet_root>/host/fxr/<version>/<hostfxr_file>
+    fxr_dir
+        .ancestors()
+        .nth(3)
+        .unwrap_or(Path::new(""))
+        .to_path_buf()
+}
+
+fn find_dotnet_bin_from_fxr_path(hostfxr_path: impl AsRef<Path>) -> PathBuf {
+    find_dotnet_root_from_fxr_path(hostfxr_path).join(DOTNET_EXE_FILE_NAME)
 }
 
 impl Hostfxr {
@@ -51,7 +55,7 @@ impl Hostfxr {
         let lib = SharedHostfxrLibrary::new(unsafe { Container::load(path) }?);
 
         // Some APIs of hostfxr.dll require a path to the dotnet executable, so we try to locate it here based on the hostfxr path.
-        let dotnet_exe = PdCString::from_os_str(find_dotnet_bin(path)).unwrap();
+        let dotnet_exe = PdCString::from_os_str(find_dotnet_bin_from_fxr_path(path)).unwrap();
 
         Ok(Self { lib, dotnet_exe })
     }
