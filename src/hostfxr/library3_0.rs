@@ -237,8 +237,9 @@ impl Hostfxr {
         let mut hostfxr_handle = MaybeUninit::<hostfxr_handle>::uninit();
 
         let app_path = app_path.as_ref().as_ptr();
-        let args = args.map(|arg| arg.as_ref().as_ptr());
-        let app_path_and_args = iter::once(app_path).chain(args).collect::<Vec<_>>();
+        let args = args.collect::<Vec<_>>();
+        let arg_ptrs = args.iter().map(|arg| arg.as_ref().as_ptr());
+        let app_path_and_args = iter::once(app_path).chain(arg_ptrs).collect::<Vec<_>>();
         let result = unsafe {
             self.lib.hostfxr_initialize_for_dotnet_command_line(
                 app_path_and_args.len().try_into().unwrap(),

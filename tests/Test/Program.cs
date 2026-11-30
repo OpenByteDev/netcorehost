@@ -29,7 +29,7 @@ namespace Test {
             return Hello(default, default);
         }
 
-        public static int Main() => Hello(default, default);
+        public static int Main(string[] args) => args is [var first, ..] ? first.Length : Hello(default, default);
 
         class Foo { public int bar; }
         [UnmanagedCallersOnly]
