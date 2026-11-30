@@ -1,3 +1,4 @@
+use derive_more::{Deref, Display, From};
 use hostfxr_sys::hostfxr_dotnet_environment_info;
 
 use crate::{
@@ -5,89 +6,86 @@ use crate::{
     hostfxr::Hostfxr,
     pdcstring::{PdCStr, PdCString},
 };
-use std::{ffi::c_void, mem::MaybeUninit, path::PathBuf, ptr, slice};
+use std::{cmp::Ordering, ffi::c_void, mem::MaybeUninit, path::PathBuf, ptr, slice};
 
 use super::UNSUPPORTED_HOST_VERSION_ERROR_CODE;
 
 /// Information about the current dotnet environment loaded using [Hostfxr::get_dotnet_environment_info].
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EnvironmentInfo {
     /// Version of hostfxr used to load this info.
-    pub hostfxr_version: String,
+    pub hostfxr_version: Version,
     /// Commit hash of hostfxr used to load this info.
-    pub hostfxr_commit_hash: String,
+    pub hostfxr_commit_hash: CommitHash,
     /// Currently installed sdks, ordered by version ascending.
     pub sdks: Vec<SdkInfo>,
     /// Currently installed frameworks, ordered by name and then version ascending.
     pub frameworks: Vec<FrameworkInfo>,
 }
 
-impl PartialEq for EnvironmentInfo {
+/// A git commit hash.
+#[derive(Debug, Clone, Deref, Display, From)]
+pub struct CommitHash(pub String);
+
+impl PartialEq for CommitHash {
     fn eq(&self, other: &Self) -> bool {
-        self.hostfxr_version == other.hostfxr_version
-            && (self
-                .hostfxr_commit_hash
-                .starts_with(&other.hostfxr_commit_hash)
-                || other
-                    .hostfxr_commit_hash
-                    .starts_with(&self.hostfxr_commit_hash))
-            && self.sdks == other.sdks
-            && self.frameworks == other.frameworks
+        self.starts_with(other.as_str()) || other.starts_with(self.as_str())
     }
 }
 
-impl Eq for EnvironmentInfo {}
+impl Eq for CommitHash {}
 
-impl PartialOrd for EnvironmentInfo {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.hostfxr_version.cmp(&other.hostfxr_version))
+impl PartialOrd for CommitHash {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for CommitHash {
+    fn cmp(&self, other: &Self) -> Ordering {
+        // Only the common prefix is compared, consistent with `eq`.
+        let len = self.len().min(other.len());
+        self.as_bytes()[..len].cmp(&other.as_bytes()[..len])
+    }
+}
+
+/// A version, ordered by SemVer precedence.
+#[derive(Debug, Clone, PartialEq, Eq, Deref, Display, From)]
+pub struct Version(pub String);
+
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Version {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let parse = |version: &str| semver::Version::parse(version).ok();
+        parse(self)
+            .cmp(&parse(other))
+            .then_with(|| self.0.cmp(&other.0))
     }
 }
 
 /// A struct representing an installed sdk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SdkInfo {
     /// The version of the sdk.
-    pub version: String,
+    pub version: Version,
     /// The directory containing the sdk.
     pub path: PathBuf,
 }
 
-impl PartialOrd for SdkInfo {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for SdkInfo {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.version.cmp(&other.version)
-    }
-}
-
 /// A struct representing an installed framework.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FrameworkInfo {
     /// The name of the framework.
     pub name: String,
     /// The version of the framework.
-    pub version: String,
+    pub version: Version,
     /// The directory containing the framework.
     pub path: PathBuf,
-}
-
-impl PartialOrd for FrameworkInfo {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for FrameworkInfo {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.name
-            .cmp(&other.name)
-            .then_with(|| self.version.cmp(&other.version))
-    }
 }
 
 impl Hostfxr {
@@ -129,16 +127,21 @@ extern "C" fn get_dotnet_environment_info_callback(
     let result = result_context.cast::<EnvironmentInfo>();
 
     let raw_info = unsafe { &*info };
-    let hostfxr_version =
-        unsafe { PdCStr::from_str_ptr(raw_info.hostfxr_version) }.to_string_lossy();
-    let hostfxr_commit_hash =
-        unsafe { PdCStr::from_str_ptr(raw_info.hostfxr_commit_hash) }.to_string_lossy();
+
+    let hostfxr_version = unsafe { PdCStr::from_str_ptr(raw_info.hostfxr_version) }
+        .to_string_lossy()
+        .into();
+    let hostfxr_commit_hash = unsafe { PdCStr::from_str_ptr(raw_info.hostfxr_commit_hash) }
+        .to_string_lossy()
+        .into();
 
     let raw_sdks = unsafe { slice::from_raw_parts(raw_info.sdks, raw_info.sdk_count) };
     let sdks = raw_sdks
         .iter()
         .map(|raw_sdk| {
-            let version = unsafe { PdCStr::from_str_ptr(raw_sdk.version) }.to_string_lossy();
+            let version = unsafe { PdCStr::from_str_ptr(raw_sdk.version) }
+                .to_string_lossy()
+                .into();
             let path = unsafe { PdCStr::from_str_ptr(raw_sdk.path) }
                 .to_os_string()
                 .into();
@@ -152,7 +155,9 @@ extern "C" fn get_dotnet_environment_info_callback(
         .iter()
         .map(|raw_framework| {
             let name = unsafe { PdCStr::from_str_ptr(raw_framework.name) }.to_string_lossy();
-            let version = unsafe { PdCStr::from_str_ptr(raw_framework.version) }.to_string_lossy();
+            let version = unsafe { PdCStr::from_str_ptr(raw_framework.version) }
+                .to_string_lossy()
+                .into();
             let path = unsafe { PdCStr::from_str_ptr(raw_framework.path) }
                 .to_os_string()
                 .into();

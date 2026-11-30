@@ -1,8 +1,7 @@
 #![cfg(feature = "net6_0")]
 
 use netcorehost::{
-    hostfxr::{EnvironmentInfo, FrameworkInfo, SdkInfo},
-    nethost,
+    hostfxr::{EnvironmentInfo, FrameworkInfo, SdkInfo, Version}, nethost,
 };
 use std::{
     collections::HashMap,
@@ -27,9 +26,7 @@ fn get_dotnet_environment_info() {
     let actual_env = hostfxr.get_dotnet_environment_info().unwrap();
     let expected_env = get_expected_environment_info();
 
-    assert_eq!(expected_env.hostfxr_version, actual_env.hostfxr_version);
-    assert_eq!(expected_env.sdks, actual_env.sdks);
-    assert_eq!(expected_env.frameworks, actual_env.frameworks);
+    assert_eq!(expected_env, actual_env);
 }
 
 fn get_expected_environment_info() -> EnvironmentInfo {
@@ -70,8 +67,8 @@ fn get_expected_environment_info() -> EnvironmentInfo {
             (key.trim(), value.trim())
         })
         .collect::<HashMap<_, _>>();
-    let hostfxr_version = host_info["Version"].to_string();
-    let hostfxr_commit_hash = host_info["Commit"].to_string();
+    let hostfxr_version = host_info["Version"].to_string().into();
+    let hostfxr_commit_hash = host_info["Commit"].to_string().into();
 
     let sdk_section_content = sections
         .iter()
@@ -83,9 +80,9 @@ fn get_expected_environment_info() -> EnvironmentInfo {
         .map(|line| {
             let (version, enclosed_path) = line.split_once(' ').unwrap();
             let path = enclosed_path.trim_start_matches('[').trim_end_matches(']');
-            let version = version.to_string();
+            let version: Version = version.to_string().into();
             let mut path = PathBuf::from(path);
-            path.push(&version);
+            path.push(&*version);
             SdkInfo { version, path }
         })
         .collect::<Vec<_>>();
@@ -106,7 +103,7 @@ fn get_expected_environment_info() -> EnvironmentInfo {
 
             let name = name.to_string();
             let path = PathBuf::from(enclosed_path.trim_start_matches('[').trim_end_matches(']'));
-            let version = version.to_string();
+            let version = version.to_string().into();
             FrameworkInfo {
                 name,
                 version,
