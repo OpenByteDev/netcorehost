@@ -159,8 +159,12 @@
 //! Examples for passing non-primitive parameters can be found in [examples/passing-parameters](https://github.com/OpenByteDev/netcorehost/tree/master/examples/passing-parameters).
 //!
 //! # Features
-//! - `nethost` - Links against nethost and allows for automatic detection of the hostfxr library.
-//! - `download-nethost` - Automatically downloads the latest nethost binary from [NuGet](https://www.nuget.org/packages/Microsoft.NETCore.DotNetHost/).
+//! - `nethost` - Links against nethost to locate hostfxr.
+//! - `nethost-download` - Downloads the latest nethost from [NuGet](https://www.nuget.org/packages/Microsoft.NETCore.DotNetHost/).
+//! - `nethost-link-cxx` - Links the C++ standard library (needed for nethost <= 10 on Unix).
+//! - `netX_Y` - Enables the APIs available since .NET X.Y (e.g. `net8_0`).
+//! - `lts` - Alias for the latest LTS version (default, currently `net10_0`).
+//! - `latest` - Alias for the latest version (currently `net11_0`).
 //!
 //! [`UnmanagedCallersOnly`]: <https://docs.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.unmanagedcallersonlyattribute>
 //! [`AssemblyDelegateLoader`]: crate::hostfxr::AssemblyDelegateLoader

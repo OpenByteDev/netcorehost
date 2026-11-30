@@ -131,8 +131,11 @@ The full examples can be found in [examples/call-managed-function](https://githu
 Examples for passing non-primitive parameters can be found in [examples/passing-parameters](https://github.com/OpenByteDev/netcorehost/tree/master/examples/passing-parameters).
 
 ## Features
-- `nethost` - Links against nethost and allows for automatic detection of the hostfxr library.
-- `download-nethost` - Automatically downloads the latest nethost binary from [NuGet](https://www.nuget.org/packages/Microsoft.NETCore.DotNetHost/).
+- `nethost` - Links against nethost to locate hostfxr.
+- `nethost-download` - Downloads the latest nethost from [NuGet](https://www.nuget.org/packages/Microsoft.NETCore.DotNetHost/).
+- `netX_Y` - Enables the APIs available since .NET X.Y (e.g. `net8_0`).
+- `lts` - Alias for the latest LTS version.
+- `latest` - Alias for the latest version.
 
 <!-- cargo-sync-readme end -->
 

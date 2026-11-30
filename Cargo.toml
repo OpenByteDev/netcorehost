@@ -42,7 +42,7 @@ path-absolutize = "4.0"
 libc = { version = "0.2", default-features = false }
 
 [features]
-default = ["nethost-download", "net10_0", "utils"]
+default = ["nethost-download", "lts", "utils"]
 nethost-download = ["nethost", "nethost-sys/download-nuget"]
 nethost = ["nethost-sys"]
 nightly = []
@@ -58,7 +58,9 @@ net7_0 = ["hostfxr-sys/net7_0", "net6_0"]
 net8_0 = ["hostfxr-sys/net8_0", "net7_0"]
 net9_0 = ["hostfxr-sys/net9_0", "net8_0"]
 net10_0 = ["hostfxr-sys/net10_0", "net9_0"]
-latest = ["hostfxr-sys/latest", "net10_0"]
+net11_0 = ["hostfxr-sys/net11_0", "net10_0"]
+lts = ["hostfxr-sys/lts", "net10_0"]
+latest = ["hostfxr-sys/latest", "net11_0"]
 
 # Prevent downloading nethost library when building on docs.rs.
 [package.metadata.docs.rs]
