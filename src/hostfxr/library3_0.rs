@@ -7,7 +7,12 @@ use crate::{
     },
     pdcstring::{PdCStr, PdChar},
 };
-use std::{iter, mem::MaybeUninit, ptr};
+use std::{
+    cell::{Cell, RefCell},
+    iter,
+    mem::MaybeUninit,
+    ptr,
+};
 
 use super::UNSUPPORTED_HOST_VERSION_ERROR_CODE;
 
@@ -426,20 +431,33 @@ impl Hostfxr {
         CURRENT_ERROR_WRITER.with(|current_writer| {
             *current_writer.borrow_mut() = error_writer;
         });
+        EPOCH.with(|e| e.set(e.get() + 1));
     }
 }
 
 type ErrorWriter = Box<dyn FnMut(&PdCStr)>;
 
 thread_local! {
-    static CURRENT_ERROR_WRITER: std::cell::RefCell<Option<ErrorWriter>> = std::cell::RefCell::new(None);
+    static CURRENT_ERROR_WRITER: RefCell<Option<ErrorWriter>> = RefCell::default();
+    static EPOCH: Cell<usize> = Cell::default();
 }
 
 extern "C" fn error_writer_trampoline(raw_error: *const PdChar) {
     CURRENT_ERROR_WRITER.with(|writer_holder| {
-        if let Some(writer) = writer_holder.borrow_mut().as_mut() {
-            let error_message = unsafe { PdCStr::from_str_ptr(raw_error) };
-            writer(error_message);
+        // load writer if configured
+        let Some(mut writer) = writer_holder.borrow_mut().take() else {
+            return;
+        };
+        let epoch = EPOCH.with(|e| e.get());
+
+        // write message while holding the writer
+        let error_message = unsafe { PdCStr::from_str_ptr(raw_error) };
+        writer(error_message);
+
+        // now reinsert the old writer if it wasn't overwritten
+        let new_epoch = EPOCH.with(|e| e.get());
+        if epoch == new_epoch {
+            *writer_holder.borrow_mut() = Some(writer);
         }
     });
 }
