@@ -431,7 +431,7 @@ pub enum GetManagedFunctionError {
     MethodNotUnmanagedCallersOnly,
 
     /// Some other unknown error occured.
-    #[error("Unknown error code: {}", format!("{:#08X}", .0))]
+    #[error("Unknown error code: {}", format!("{:#010X}", .0))]
     Other(u32),
 }
 

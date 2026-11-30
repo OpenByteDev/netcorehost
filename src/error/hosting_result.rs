@@ -165,7 +165,7 @@ pub enum HostingSuccess {
     DifferentRuntimeProperties,
 
     /// Unknown success status code.
-    #[display("Unknown success status code: {_0:#08X}")]
+    #[display("Unknown success status code: {_0:#010X}")]
     Unknown(u32),
 }
 
