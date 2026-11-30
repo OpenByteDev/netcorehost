@@ -302,6 +302,8 @@ impl ResolveSdkResult {
 /// Info about global.json if valid with [`Hostfxr::resolve_sdk`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GlobalJsonInfo {
-    path: PathBuf,
-    requested_version: String,
+    /// Path to the global.json.
+    pub path: PathBuf,
+    /// The SDK version requested by the global.json, if it specifies one.
+    pub requested_version: Option<String>,
 }
