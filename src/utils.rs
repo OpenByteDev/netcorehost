@@ -25,9 +25,10 @@ pub mod altstack {
             any(target_os = "linux", target_os = "android"),
             not(target_env = "uclibc")
         ))]
+        #[allow(clippy::cast_possible_truncation)]
         {
             let dynamic = unsafe { libc::getauxval(libc::AT_MINSIGSTKSZ) };
-            libc::SIGSTKSZ.max(dynamic as usize)
+            libc::SIGSTKSZ.max(dynamic as _)
         }
 
         #[cfg(not(all(

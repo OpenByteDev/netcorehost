@@ -12,7 +12,9 @@
     clippy::cast_sign_loss,
     clippy::shadow_unrelated,
     clippy::redundant_closure_for_method_calls,
-    clippy::transmute_ptr_to_ptr
+    clippy::transmute_ptr_to_ptr,
+    unknown_lints, // the lint below is only known on nightly
+    clippy::deprecated_attributes_without_since,
 )]
 
 //! A Rust library for hosting the .NET Core runtime.
